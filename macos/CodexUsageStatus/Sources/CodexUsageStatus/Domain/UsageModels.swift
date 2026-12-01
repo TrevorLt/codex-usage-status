@@ -318,9 +318,14 @@ final class ResetConsumptionAttemptStore {
     private let defaults: UserDefaults
     private let durableFileURL: URL?
     private let requiresDurableFile: Bool
+    private let shouldFailClear: () -> Bool
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        shouldFailClear: @escaping () -> Bool = { false }
+    ) {
         self.defaults = defaults
+        self.shouldFailClear = shouldFailClear
         requiresDurableFile = defaults === UserDefaults.standard
         durableFileURL = requiresDurableFile ? Self.makeDurableFileURL() : nil
     }
@@ -363,6 +368,7 @@ final class ResetConsumptionAttemptStore {
 
     @discardableResult
     func clear() -> Bool {
+        guard !shouldFailClear() else { return false }
         guard requiresDurableFile else {
             defaults.removeObject(forKey: Self.defaultsKey)
             return true
@@ -568,10 +574,6 @@ struct UsageSummary: Sendable {
         "5h \(fiveHour.remainingPercent)% 7d \(weekly.remainingPercent)%"
     }
 
-    var verboseTitle: String {
-        "Codex usage: 5-hour \(fiveHour.remainingPercent)% · weekly \(weekly.remainingPercent)%"
-    }
-
     func tooltip(formatter: DateFormatter, now: Date = Date()) -> String {
         let fiveHourReset = fiveHour.resetsAt.map { formatter.string(from: $0) } ?? "unknown"
         let weeklyReset = weekly.resetsAt.map { formatter.string(from: $0) } ?? "unknown"
@@ -701,13 +703,6 @@ struct UsageWindow: Sendable {
 
     func isExpired(at date: Date) -> Bool {
         resetsAt.map { $0 <= date } ?? false
-    }
-
-    func displayText(formatter: DateFormatter) -> String {
-        guard let resetsAt else {
-            return "\(remainingPercent)% remaining, reset unknown"
-        }
-        return "\(remainingPercent)% remaining, resets \(formatter.string(from: resetsAt))"
     }
 }
 

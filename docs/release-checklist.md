@@ -22,8 +22,8 @@ lipo -archs "$BUILD_APP/Contents/MacOS/CodexUsageStatus"
 codesign --verify --deep --strict --verbose=2 "$BUILD_APP"
 plutil -extract CFBundleIconFile raw -o - "$BUILD_APP/Contents/Info.plist"
 test -f "$BUILD_APP/Contents/Resources/CodexUsageStatus.icns"
-test -f dist/CodexUsageStatus-0.1.4-macos-arm64.dmg
-test -f dist/CodexUsageStatus-0.1.4-macos-x86_64.dmg
+test -f dist/CodexUsageStatus-0.1.5-macos-arm64.dmg
+test -f dist/CodexUsageStatus-0.1.5-macos-x86_64.dmg
 ```
 
 Run a live local data-source check on a signed-in Codex desktop installation:
@@ -44,7 +44,7 @@ Run probes only with the hardware-native build. On Apple silicon, validate Intel
 - Confirm the 1B-M app icon is present in `Contents/Resources` and declared in `Info.plist`.
 - Confirm usage reads use `account/rateLimits/read` through the local Codex app-server.
 - Confirm reset consumption uses `account/rateLimitResetCredit/consume` only after explicit confirmation, for a specific credit ID verified against the active account.
-- Confirm the candidate release tag points to the tested commit and all four ZIP/DMG assets report version `0.1.4` and the matching architecture.
+- Confirm the candidate release tag points to the tested commit and all four ZIP/DMG assets report version `0.1.5` and the matching architecture.
 - Verify every uploaded artifact against `SHA256SUMS.txt` and confirm the documented signing and notarization status matches the artifacts.
 
 ## Public release quality

@@ -2,6 +2,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (for example, 0.1.5)
+        required: true
+        type: string
   push:
     tags:
       - "v*"
@@ -39,6 +44,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Resolve release version
+        run: |
+          VERSION=$(node scripts/resolve-release-version.mjs "$GITHUB_REF_NAME" "$MANUAL_VERSION")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
       - run: npm run package:macos
         env:
           BUILD_ARCH: ${{ matrix.arch }}

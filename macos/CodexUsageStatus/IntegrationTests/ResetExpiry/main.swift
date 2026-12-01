@@ -328,6 +328,20 @@ struct ResetExpiryAudit {
         }
         check(attemptRetryIsSafe, "retries preserve their key and credit, reject other accounts, and retain unbound legacy requests")
 
+        attemptDefaults.removeObject(forKey: "PendingResetConsumptionAttempt.v1")
+        var shouldFailClear = true
+        let failedClearKeepsRetryProtection = MainActor.assumeIsolated { () -> Bool in
+            let store = ResetConsumptionAttemptStore(
+                defaults: attemptDefaults,
+                shouldFailClear: { shouldFailClear }
+            )
+            let pending = store.begin(creditID: "clear-failure-credit", accountID: "account-a")!
+            guard !store.clear(), store.pending == pending else { return false }
+            shouldFailClear = false
+            return store.clear() && store.pending == nil
+        }
+        check(failedClearKeepsRetryProtection, "failed cleanup keeps retry protection until durable clearing succeeds")
+
         print("RESET EXPIRY PASS: \(assertions) assertions; boundaries, unknown details, account scope, freshness and dismissal")
     }
 

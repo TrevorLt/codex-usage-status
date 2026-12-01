@@ -10,9 +10,11 @@ struct LoginItemAudit {
 
         let home = root.appendingPathComponent("home", isDirectory: true)
         let state = root.appendingPathComponent("launchctl-loaded")
+        let commandLog = root.appendingPathComponent("launchctl.log")
+        let failBootstrap = root.appendingPathComponent("fail-bootstrap-once")
         let launchctl = root.appendingPathComponent("launchctl")
         try fileManager.createDirectory(at: home, withIntermediateDirectories: true)
-        try writeMockLaunchctl(at: launchctl, state: state)
+        try writeMockLaunchctl(at: launchctl, state: state, commandLog: commandLog, failBootstrap: failBootstrap)
 
         let executable = "/Applications/Codex Usage Status.app/Contents/MacOS/CodexUsageStatus"
         let controller = LoginItemController(
@@ -66,6 +68,7 @@ struct LoginItemAudit {
         try writeProfile(profile, to: plistURL)
         try fileManager.createDirectory(at: state.deletingLastPathComponent(), withIntermediateDirectories: true)
         fileManager.createFile(atPath: state.path, contents: Data())
+        try Data().write(to: commandLog)
         try controller.setEnabled(true)
         let preservedProfile = try readProfile(at: plistURL)
         check((preservedProfile["ProgramArguments"] as? [String]) == [executable, "preserve-this-argument"],
@@ -75,20 +78,48 @@ struct LoginItemAudit {
         check(preservedProfile["RunAtLoad"] as? Bool == true
               && (preservedProfile["KeepAlive"] as? [String: Bool]) == ["SuccessfulExit": false],
               "enable migrates legacy unconditional restart flags")
+        check(try String(contentsOf: commandLog, encoding: .utf8) == "print\nbootout\nbootstrap\n",
+              "enable reloads an already loaded job after changing its profile")
         try controller.stopForCurrentSession()
         check(controller.isEnabled && !fileManager.fileExists(atPath: state.path), "Quit also unloads legacy loaded profiles")
+
+        try writeProfile(profile, to: plistURL)
+        fileManager.createFile(atPath: state.path, contents: Data())
+        fileManager.createFile(atPath: failBootstrap.path, contents: Data())
+        try Data().write(to: commandLog)
+        do {
+            try controller.setEnabled(true)
+            check(false, "failed profile reload should throw")
+        } catch {
+            let restoredProfile = try readProfile(at: plistURL)
+            check((restoredProfile["ProgramArguments"] as? [String])?.first == "/old/CodexUsageStatus"
+                  && fileManager.fileExists(atPath: state.path),
+                  "failed profile reload restores the previous plist and loaded job")
+        }
 
         print("LOGIN ITEM PASS: \(assertions) assertions")
     }
 
-    private static func writeMockLaunchctl(at url: URL, state: URL) throws {
+    private static func writeMockLaunchctl(
+        at url: URL,
+        state: URL,
+        commandLog: URL,
+        failBootstrap: URL
+    ) throws {
         let statePath = shellQuote(state.path)
+        let commandLogPath = shellQuote(commandLog.path)
+        let failBootstrapPath = shellQuote(failBootstrap.path)
         let script = """
         #!/bin/sh
         state=\(statePath)
+        command_log=\(commandLogPath)
+        fail_bootstrap=\(failBootstrapPath)
+        printf '%s\\n' "$1" >> "$command_log"
         case "$1" in
           print) test -f "$state" ;;
-          bootstrap) touch "$state" ;;
+          bootstrap)
+            if test -f "$fail_bootstrap"; then rm -f "$fail_bootstrap"; exit 1; fi
+            touch "$state" ;;
           bootout) rm -f "$state" ;;
           *) exit 1 ;;
         esac

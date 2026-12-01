@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-VERSION="${VERSION:-0.1.4}"
+VERSION="${VERSION:-$(node -p 'require(process.argv[1]).version' "$ROOT_DIR/package.json")}"
 
 detect_hardware_arch() {
   local machine
@@ -38,6 +38,7 @@ DMG_PATH="$DIST_DIR/$DMG_NAME"
 
 APP_DIR="$(BUILD_ARCH="$BUILD_ARCH" VERSION="$VERSION" "$ROOT_DIR/scripts/build-macos-app.sh")"
 
+mkdir -p "$DIST_DIR"
 rm -f "$DIST_DIR"/CodexUsageStatus-"$VERSION"-macos-*.zip "$DIST_DIR/SHA256SUMS.txt"
 ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$ZIP_PATH"
 

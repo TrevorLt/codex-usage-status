@@ -3,9 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-VERSION="${VERSION:-0.1.4}"
+VERSION="${VERSION:-$(node -p 'require(process.argv[1]).version' "$ROOT_DIR/package.json")}"
 ARCHES=("arm64" "x86_64")
 
+mkdir -p "$DIST_DIR"
 rm -f "$DIST_DIR"/CodexUsageStatus-"$VERSION"-macos-*.zip "$DIST_DIR"/CodexUsageStatus-"$VERSION"-macos-*.dmg "$DIST_DIR/SHA256SUMS.txt"
 
 for arch in "${ARCHES[@]}"; do

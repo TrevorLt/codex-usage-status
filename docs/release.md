@@ -27,6 +27,7 @@ BUILD_ARCH=x86_64 npm run package:macos
 ```
 
 The CI and release workflows require the native behavior suite before their build/package jobs. Test a development build with an explicit version such as `VERSION=0.1.4-dev npm run build:macos`; do not replace an existing release's assets with an unreleased build.
+Tag releases derive their version from the `v*` tag; manual runs require a version input. Both stop before packaging unless that version matches `package.json`.
 
 ## Signing
 

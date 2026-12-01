@@ -48,7 +48,9 @@ struct LoginItemController {
         guard fileManager.fileExists(atPath: plistURL.path) else { return false }
         guard let profile = try? readProfile() else { return false }
         return profile["Label"] as? String == Self.label
+            && (profile["ProgramArguments"] as? [String])?.first == executablePath
             && profile["RunAtLoad"] as? Bool == true
+            && (profile["KeepAlive"] as? [String: Bool]) == ["SuccessfulExit": false]
     }
 
     func setEnabled(_ enabled: Bool) throws {
@@ -74,6 +76,9 @@ struct LoginItemController {
         profile["Label"] = Self.label
 
         var arguments = profile["ProgramArguments"] as? [String] ?? []
+        let profileNeedsReload = arguments.first != executablePath
+            || profile["RunAtLoad"] as? Bool != true
+            || (profile["KeepAlive"] as? [String: Bool]) != ["SuccessfulExit": false]
         if arguments.isEmpty {
             arguments = [executablePath]
         } else {
@@ -83,15 +88,26 @@ struct LoginItemController {
         profile["RunAtLoad"] = true
         profile["KeepAlive"] = ["SuccessfulExit": false]
 
+        let wasLoaded = isLoaded
+        var bootedOut = false
         do {
             try writeProfile(profile)
-            if !isLoaded {
+            if wasLoaded, profileNeedsReload {
+                guard runLaunchctl(["bootout", "\(domain)/\(Self.label)"]) == 0 else {
+                    throw LoginItemControllerError.launchctlFailed
+                }
+                bootedOut = true
+            }
+            if !wasLoaded || profileNeedsReload {
                 guard runLaunchctl(["bootstrap", domain, plistURL.path]) == 0 else {
                     throw LoginItemControllerError.launchctlFailed
                 }
             }
         } catch {
             restoreProfile(data: originalData, existed: hadProfile)
+            if bootedOut {
+                _ = runLaunchctl(["bootstrap", domain, plistURL.path])
+            }
             throw error
         }
     }

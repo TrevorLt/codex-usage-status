@@ -65,7 +65,6 @@ test('dual-architecture packaging clears a stale BUILD_ARCH before restoring the
   try {
     await mkdir(join(root, 'scripts'));
     await mkdir(join(root, 'bin'));
-    await mkdir(join(root, 'dist'));
     await copyFile(new URL('../scripts/package-all-macos.sh', import.meta.url), join(root, 'scripts/package-all-macos.sh'));
     for (const [name, body] of Object.entries({
       'scripts/build-macos-app.sh': 'echo "${BUILD_ARCH:-native}" >> "$TEST_LOG"',

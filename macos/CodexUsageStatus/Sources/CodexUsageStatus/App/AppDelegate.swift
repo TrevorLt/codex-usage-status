@@ -416,33 +416,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var needsRefresh = false
             switch result {
             case .confirmed(let usage, let changedWindows):
-                self.resetConsumptionAttemptStore.clear()
+                let cleanupWarning = self.clearResetAttemptWarning()
                 let canApply = generation == self.lifecycleGeneration && !self.isSleeping
                 if canApply {
                     self.applyUsage(usage, confirmedResetWindows: changedWindows, isConfirmedReset: true)
                     self.showResetNoticeAfterBadgeAnimation(
                         title: "Reset used",
-                        message: "Codex confirmed the reset and the usage status has been refreshed."
+                        message: "Codex confirmed the reset and the usage status has been refreshed.\(cleanupWarning)"
                     )
                 } else {
-                    self.showResetNotice(title: "Reset used", message: "Codex confirmed the reset. Usage will be read again after wake.")
+                    self.showResetNotice(title: "Reset used", message: "Codex confirmed the reset. Usage will be read again after wake.\(cleanupWarning)")
                 }
             case .refreshPending(let detail):
-                self.resetConsumptionAttemptStore.clear()
+                let cleanupWarning = self.clearResetAttemptWarning()
                 self.lastError = ResetRedemptionFlowError(message: detail)
                 self.renderCurrentBadge()
                 self.showResetNotice(
                     title: "Reset sent; refresh pending",
-                    message: "Codex confirmed the reset, but the latest usage could not be read. Refresh usage to update the status. Details: \(detail)"
+                    message: "Codex confirmed the reset, but the latest usage could not be read. Refresh usage to update the status. Details: \(detail)\(cleanupWarning)"
                 )
             case .nothingToReset:
-                self.resetConsumptionAttemptStore.clear()
+                let cleanupWarning = self.clearResetAttemptWarning()
                 needsRefresh = true
-                self.showResetNotice(title: "Nothing to reset", message: "Codex has no rate-limit window eligible for a reset right now.")
+                self.showResetNotice(title: "Nothing to reset", message: "Codex has no rate-limit window eligible for a reset right now.\(cleanupWarning)")
             case .noCredit:
-                self.resetConsumptionAttemptStore.clear()
+                let cleanupWarning = self.clearResetAttemptWarning()
                 needsRefresh = true
-                self.showResetNotice(title: "No reset available", message: "Codex reports that no earned reset credit is available.")
+                self.showResetNotice(title: "No reset available", message: "Codex reports that no earned reset credit is available.\(cleanupWarning)")
             case .statusUnclear(let detail):
                 self.showResetNotice(
                     title: "Reset status unclear",
@@ -463,6 +463,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.finishPendingRecovery()
             }
         }
+    }
+
+    private func clearResetAttemptWarning() -> String {
+        resetConsumptionAttemptStore.clear()
+            ? ""
+            : " The saved retry record could not be cleared. Future attempts will safely reuse it until cleanup succeeds."
     }
 
     private func showResetNotice(title: String, message: String) {

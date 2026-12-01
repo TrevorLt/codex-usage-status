@@ -1,6 +1,6 @@
 {
   "name": "codex-usage-status",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Codex usage status with user-confirmed reset redemption via the official local app-server.",
   "type": "module",
   "private": true,

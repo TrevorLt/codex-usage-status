@@ -4,7 +4,6 @@ enum AppConfig {
     static let minimumRefreshInterval: TimeInterval = 30
     static let intermediateRefreshInterval: TimeInterval = 60
     static let intermediateRefreshAfterSeconds: TimeInterval = 90
-    static let defaultRefreshInterval: TimeInterval = 120
     static let maximumRefreshInterval: TimeInterval = 120
     static let maximumRefreshAfterSeconds: TimeInterval = 300
     static let errorRetryInterval: TimeInterval = 300
@@ -60,10 +59,6 @@ enum CodexPathResolver {
     ) -> String? {
         candidates.first(where: isExecutable)
     }
-}
-
-func configuredRefreshInterval() -> TimeInterval {
-    configuredRefreshIntervalOverride() ?? AppConfig.defaultRefreshInterval
 }
 
 func configuredRefreshIntervalOverride() -> TimeInterval? {
